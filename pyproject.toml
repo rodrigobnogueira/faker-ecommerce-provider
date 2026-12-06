@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,12 +8,12 @@ version = "1.3.0"
 description = "Generate realistic e-commerce test data: products, SKUs, orders, 25+ carriers, 25+ payment methods, coupons, reviews, and more"
 readme = "README.md"
 authors = [{name = "Rodrigo Nogueira", email = "rodrigo.b.nogueira@gmail.com"}]
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["faker", "ecommerce", "e-commerce", "fake-data", "testing", "shopping"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -41,6 +41,7 @@ Documentation = "https://github.com/rodrigobnogueira/faker-ecommerce-provider#re
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["faker_ecommerce", "faker_ecommerce.*"]
 
 [tool.ruff]
 line-length = 200
