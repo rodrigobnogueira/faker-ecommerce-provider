@@ -73,7 +73,7 @@ def showcase_shipping() -> None:
         print(f"  • {fake.shipping_carrier()}")
 
     print_subheader("Carrier-Specific Tracking Numbers")
-    carriers = ["UPS", "FedEx", "USPS", "DHL", "Correios"]
+    carriers = ["UPS", "FedEx", "USPS", "DHL", "Correios", "Correos", "Royal Mail"]
     for carrier in carriers:
         tracking = fake.tracking_number(carrier=carrier)
         print(f"  • {carrier:<10} → {tracking}")
