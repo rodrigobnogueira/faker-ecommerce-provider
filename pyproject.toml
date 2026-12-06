@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "faker-ecommerce-provider"
-version = "1.3.0"
+version = "1.4.0"
 description = "Generate realistic e-commerce test data: products, SKUs, orders, 25+ carriers, 25+ payment methods, coupons, reviews, and more"
 readme = "README.md"
 authors = [{name = "Rodrigo Nogueira", email = "rodrigo.b.nogueira@gmail.com"}]
