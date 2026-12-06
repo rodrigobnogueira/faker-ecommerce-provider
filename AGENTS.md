@@ -25,6 +25,15 @@ test data. Keep changes small, data-focused, and easy to verify.
   never invoked is either wired into `.github/workflows/tests.yml` or dropped
   from the extra — there is no third option. Keep the CI arguments identical to
   the ones in `.pre-commit-config.yaml`.
+- The wheel ships only the `faker_ecommerce` package and its `.dist-info`.
+  `[tool.setuptools.packages.find]` names the package (`include =
+  ["faker_ecommerce", "faker_ecommerce.*"]`): a bare `where = ["."]` also
+  installs `tests/` as a top-level package in site-packages, where it
+  overwrites the files of any other provider installed alongside. The
+  `package` job in `.github/workflows/tests.yml` builds the distributions, runs
+  `twine check`, and fails if the wheel holds anything else. The license is a
+  PEP 639 expression (`license = "MIT"` plus `license-files`), so no
+  `License ::` classifier.
 
 ## Catalog Updates
 

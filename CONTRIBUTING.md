@@ -41,6 +41,12 @@ python -m ruff format --check .
 python -m mypy --ignore-missing-imports --no-strict-optional .
 ```
 
+CI's `package` job also builds the sdist and wheel, runs `twine check`, and
+fails if the wheel holds anything besides the `faker_ecommerce` package and its
+metadata. Keep `[tool.setuptools.packages.find]` limited to `faker_ecommerce`:
+a test or script directory that lands in the wheel is installed as a top-level
+package and clobbers other providers' files.
+
 ## Seeded determinism
 
 Consumers pin seeds so their own test fixtures stay stable. That constrains what
