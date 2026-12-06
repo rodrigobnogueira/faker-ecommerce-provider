@@ -4,6 +4,21 @@ from faker import Faker
 from faker_ecommerce import EcommerceProvider
 
 
+# Written out independently of the provider so a bug there cannot hide in the assertion.
+S10_COUNTRY_BY_CARRIER = {"Correios": "BR", "Correos": "ES", "Royal Mail": "GB"}
+
+
+def _s10_check_digit(serial: str) -> int:
+    check = 11 - sum(int(d) * w for d, w in zip(serial, (8, 6, 4, 2, 3, 5, 9, 7), strict=True)) % 11
+    return 0 if check == 10 else 5 if check == 11 else check
+
+
+def _mod10_check_digit(digits: str) -> int:
+    odd = sum(int(d) for d in digits[::-2])  # rightmost digit and every second one leftwards
+    even = sum(int(d) for d in digits[-2::-2])
+    return (10 - (3 * odd + even) % 10) % 10
+
+
 @pytest.fixture
 def faker():
     fake = Faker()
@@ -104,6 +119,7 @@ class TestEcommerceProvider:
         assert faker.tracking_number(carrier="UPS").startswith("1Z")
         assert faker.tracking_number(carrier="USPS").startswith("9400")
         assert faker.tracking_number(carrier="Correios").endswith("BR")
+        assert faker.tracking_number(carrier="Correos").endswith("ES")
 
     def test_coupon_code(self, faker):
         for _ in range(100):
@@ -160,10 +176,8 @@ class TestEcommerceProvider:
                 assert tracking.startswith("1Z")
             elif carrier == "USPS":
                 assert tracking.startswith("9400")
-            elif carrier in ("Correios", "Correos"):
-                assert tracking.endswith("BR") or tracking[-2:].isalpha()  # Correos might not end in BR but Correios does
-                if carrier == "Correios":
-                    assert tracking.endswith("BR")
+            elif carrier in S10_COUNTRY_BY_CARRIER:
+                assert tracking.endswith(S10_COUNTRY_BY_CARRIER[carrier])
 
     def test_uniqueness(self, faker):
         # Generate a batch of IDs and ensure they are unique
@@ -243,13 +257,30 @@ class TestCatalogRefresh2026:
         for status in expected:
             assert status in EcommerceProvider.order_statuses, f"{status} missing"
 
-    def test_royal_mail_tracking_format(self):
-        fake = Faker()
-        fake.add_provider(EcommerceProvider)
-        for _ in range(100):
-            tracking = fake.tracking_number(carrier="Royal Mail")
-            # UPU S10 format: two letters, nine digits, "GB" country suffix.
+    @pytest.mark.parametrize(("carrier", "country"), sorted(S10_COUNTRY_BY_CARRIER.items()))
+    def test_s10_tracking_format(self, faker, carrier, country):
+        for _ in range(200):
+            tracking = faker.tracking_number(carrier=carrier)
+            # UPU S10: service indicator, eight-digit serial, check digit, ISO country code.
             assert len(tracking) == 13
             assert tracking[:2].isalpha() and tracking[:2].isupper()
+            assert tracking[0] not in "JKSTW", "S10 reserves these service indicators"
             assert tracking[2:11].isdigit()
-            assert tracking.endswith("GB")
+            assert int(tracking[10]) == _s10_check_digit(tracking[2:10])
+            assert tracking[11:] == country
+
+    def test_usps_tracking_format(self, faker):
+        for _ in range(200):
+            tracking = faker.tracking_number(carrier="USPS")
+            # USPS Tracking: 22 digits starting "9400 1", the last a GS1 mod-10 check digit.
+            assert len(tracking) == 22
+            assert tracking.isdigit()
+            assert tracking.startswith("94001")
+            assert int(tracking[-1]) == _mod10_check_digit(tracking[:-1])
+
+    def test_check_digit_helpers_match_published_examples(self):
+        # RR 28704377 5 IN and serial 47312482 -> 9 are the UPU S10 examples on Wikipedia's
+        # S10 page; 9405515901761651301047 is a real USPS tracking number.
+        assert _s10_check_digit("28704377") == 5
+        assert _s10_check_digit("47312482") == 9
+        assert _mod10_check_digit("940551590176165130104") == 7

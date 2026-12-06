@@ -48,7 +48,9 @@ test data. Keep changes small, data-focused, and easy to verify.
   and real status vocabulary. Verify anything you are unsure of against
   official sources before adding it; do not invent entries.
 - Carrier-specific tracking formats in `tracking_number()` should follow the
-  carrier's real, documented format (for example UPU S10 for postal operators).
+  carrier's real, documented format (for example UPU S10 for postal operators),
+  including any check digit the format defines and each post's own ISO country
+  code. `test_s10_tracking_format` and `test_usps_tracking_format` pin them.
 - Preserve useful historical coverage. This provider is for realistic fake
   data, so it may include current, legacy, and regional entries side by side.
 

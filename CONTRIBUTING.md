@@ -85,8 +85,10 @@ From `AGENTS.md`, and binding for every catalog change:
   as plain catalog strings so the fake data reads as realistic — no logos, no
   marketing copy, and nothing implying affiliation or endorsement.
 - **Tracking formats follow the carrier's documented format**, for example UPU
-  S10 (two letters, nine digits, ISO country code) for postal operators. Match
-  the real shape, not an approximation of it.
+  S10 (two-letter service indicator, eight-digit serial, check digit, ISO
+  country code of the issuing post) for postal operators. Match the real shape,
+  not an approximation of it: compute any check digit the format defines, and
+  give each post its own country code.
 - **Historical and regional coverage is a feature.** Current, legacy, and
   regional entries can sit side by side.
 - Catalogs stay plain tuples on `EcommerceProvider` in
@@ -102,7 +104,7 @@ Add focused tests to `tests/test_provider.py`:
   A brand-new catalog also goes into the `catalog_names` tuple of
   `test_catalogs_have_no_duplicates`.
 - **Assert the shape of any new or changed format** — length, prefix or suffix,
-  and character classes — as `test_royal_mail_tracking_format` does for S10,
+  and character classes — as `test_s10_tracking_format` does for S10,
   rather than only checking the type.
 - **Correlated fields are asserted together.** Values derived from another field
   must stay consistent with it: `full_order()` must always emit a

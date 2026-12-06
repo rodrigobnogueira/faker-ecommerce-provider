@@ -1,6 +1,25 @@
 from faker.providers import BaseProvider, ElementsType
 
 
+# UPU S10 service-indicator first letters for international items: parcel post (C), EMS (E),
+# tracked letter (L), registered letter (R), other letter post (U), and insured letter (V).
+# J, K, S, T, and W are reserved by the standard and never appear.
+S10_SERVICE_LETTERS = ("C", "E", "L", "R", "U", "V")
+S10_WEIGHTS = (8, 6, 4, 2, 3, 5, 9, 7)
+
+
+def s10_check_digit(serial: str) -> int:
+    """The UPU S10 check digit of an eight-digit serial number."""
+    check = 11 - sum(int(digit) * weight for digit, weight in zip(serial, S10_WEIGHTS, strict=True)) % 11
+    return {10: 0, 11: 5}.get(check, check)
+
+
+def mod10_check_digit(digits: str) -> int:
+    """The GS1 mod-10 check digit USPS appends to an IMpb tracking number: weights 3, 1, 3, ... from the right."""
+    total = sum(int(digit) * (3 if index % 2 == 0 else 1) for index, digit in enumerate(reversed(digits)))
+    return -total % 10
+
+
 class EcommerceProvider(BaseProvider):
     """Faker provider for generating e-commerce fake data."""
 
@@ -331,6 +350,14 @@ class EcommerceProvider(BaseProvider):
     def order_id(self) -> str:
         return f"ORD-{self.random_int(min=100000000, max=999999999)}"
 
+    # Postal operators whose tracking numbers are UPU S10 identifiers, with the ISO 3166-1
+    # country code that ends them.
+    s10_country_codes: dict[str, str] = {
+        "Correios": "BR",
+        "Correos": "ES",
+        "Royal Mail": "GB",
+    }
+
     def tracking_number(self, carrier: str | None = None) -> str:
         carrier = carrier or self.random_element(self.shipping_carriers)
         if carrier == "UPS":
@@ -339,17 +366,21 @@ class EcommerceProvider(BaseProvider):
         if carrier == "FedEx":
             return str(self.random_int(min=100000000000, max=999999999999))
         if carrier == "USPS":
-            return f"9400{self.random_int(min=1000000000000000, max=9999999999999999)}"
-        if carrier in ("Correios", "Correos"):
-            alpha = "".join(self.random_uppercase_letter() for _ in range(2))
-            return f"{alpha}{self.random_int(min=100000000, max=999999999)}BR"
-        if carrier == "Royal Mail":
-            alpha = "".join(self.random_uppercase_letter() for _ in range(2))
-            return f"{alpha}{self.random_int(min=100000000, max=999999999)}GB"
+            # USPS Tracking: 22 digits, "9400 1" then the serial, then a mod-10 check digit.
+            body = f"94001{self.random_int(min=0, max=9_999_999_999_999_999):016d}"
+            return f"{body}{mod10_check_digit(body)}"
+        if carrier in self.s10_country_codes:
+            return self._s10_tracking_number(self.s10_country_codes[carrier])
         if carrier == "DHL":
             return str(self.random_int(min=1000000000, max=9999999999))
         alpha = "".join(self.random_uppercase_letter() for _ in range(4))
         return f"{alpha}{self.random_int(min=1000000000, max=9999999999)}"
+
+    def _s10_tracking_number(self, country_code: str) -> str:
+        """A UPU S10 identifier: service indicator, eight-digit serial, check digit, ISO country code."""
+        service = self.random_element(S10_SERVICE_LETTERS) + self.random_uppercase_letter()
+        serial = f"{self.random_int(min=0, max=99_999_999):08d}"
+        return f"{service}{serial}{s10_check_digit(serial)}{country_code}"
 
     def coupon_code(self) -> str:
         prefix = self.random_element(self.coupon_prefixes)
